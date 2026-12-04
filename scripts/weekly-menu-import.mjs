@@ -308,7 +308,9 @@ try {
 
   // The matrix carries a *static* add-on block that Clean Eatz never updates;
   // the live cards are authoritative for add-on identity, so drop those rows.
-  const ADDON_RE = /\b(pb ?& ?j|empanada|sammiez|buckeye|energy bite|overnight oat)/i
+  // `empan` (not `empanada`): the matrix has printed it "Empanda", and a row
+  // that slips past this regex gets imported as a typo'd duplicate main.
+  const ADDON_RE = /\b(pb ?& ?j|empan|sammiez|buckeye|energy bite|overnight oat)/i
 
   // keyed by normalized image alt; every add-on flavor carries the 'add-on' tag
   // (inferTags layers on beef/chicken/breakfast/etc. from the flavor name)
