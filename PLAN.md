@@ -702,7 +702,10 @@ scrolling.
       Needs repo secret `CE_IMPORT_TOKEN` = `ce-weekly-import-2026`. Clean Eatz
       doesn't publish a Tuesday post time; the two runs are best-effort.
       - **Mains + variation macros** come from the matrix PDF; photos, blurbs, and
-        prices from the live cards (token-set Jaccard ≥ 0.6 name match).
+        prices from the live cards (token-set Jaccard ≥ 0.6 name match;
+        if none, a strict typo fallback — same word count, each word identical or
+        one edit apart — catches the matrix's misspellings like "Sante Fe" /
+        "Shephards". Pizzas have no photo card on the page and stay photo-less).
       - **Stale-PDF fallback.** Clean Eatz flips the on-page menu (Tue 8am ET) hours
         or days before publishing the matching matrix PDF. When the PDF's mains
         don't match the page (`pdfIsStale`), the importer takes mains straight
