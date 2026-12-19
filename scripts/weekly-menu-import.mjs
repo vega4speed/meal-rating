@@ -30,13 +30,46 @@ const norm = (s) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
 
-const tokenSet = (s) => new Set(norm(s).split(' ').filter(Boolean))
+// Apostrophes are dropped, not split on, so "Shepherd's" is one token.
+const tokenSet = (s) =>
+  new Set(norm(s.replace(/['’]/g, '')).split(' ').filter(Boolean))
 function jaccard(a, b) {
   const A = tokenSet(a)
   const B = tokenSet(b)
   if (!A.size || !B.size) return 0
   const inter = [...A].filter((x) => B.has(x)).length
   return inter / (A.size + B.size - inter)
+}
+
+// True when a and b are one insert / delete / substitution apart.
+function oneEdit(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1)
+  return a.length > b.length
+    ? a.slice(i + 1) === b.slice(i)
+    : a.slice(i) === b.slice(i + 1)
+}
+
+// Same name up to typos: the same number of words, each word paired with
+// one that is identical or (4+ letters) one edit away. The matrix PDF and the
+// live cards spell the same meal differently often enough ("Sante Fe" /
+// "Santa Fe", "Shephards" / "Shepherd's") that Jaccard misses a real match
+// and the meal imports with no photo, blurb, or price. Deliberately strict —
+// a looser fuzzy Jaccard pairs different meals ("BBQ Beef Mac & Cheese" /
+// "Cheesy Beef Mac"), so this is only a fallback when Jaccard finds nothing.
+function typoMatch(a, b) {
+  const A = [...tokenSet(a)]
+  const B = tokenSet(b)
+  if (!A.length || A.length !== B.size) return false
+  const rest = A.filter((x) => !B.delete(x))
+  for (const x of rest) {
+    const y = [...B].find((t) => x.length >= 4 && t.length >= 4 && oneEdit(x, t))
+    if (!y) return false
+    B.delete(y)
+  }
+  return true
 }
 
 // A live meal-photo `alt` is either an ALL-CAPS display name (a main) or a
@@ -287,7 +320,9 @@ try {
         best = c
       }
     }
-    return score >= 0.6 ? best : null
+    if (score >= 0.6) return best
+    const typo = cards.filter((c) => typoMatch(name, bareCardName(c.name)))
+    return typo.length === 1 ? typo[0] : null
   }
 
   if (!pdfUrl) await notReady('no "This Week" macros-matrix link')
